@@ -255,7 +255,10 @@ body.printing #print{display:block}
 
 /* เอกสารสำหรับพิมพ์ / บันทึกเป็น PDF (A4 แนวตั้ง) */
 @media print{
-  @page{size:A4 portrait;margin:13mm 12mm 14mm}
+  /* ระยะขอบซ้าย-ขวาแบ่งเป็น 2 ส่วน: ขอบกระดาษ 7 มม. + ระยะในเนื้อหา 6 มม. = 13 มม.
+     ถ้าเบราว์เซอร์ไม่ใช้ขอบที่ตั้งไว้ (เช่น Safari) หรือผู้ใช้เลือกขอบน้อยที่สุด ข้อความยังห่างขอบอย่างน้อย 6 มม. */
+  @page{size:A4 portrait;margin:13mm 7mm 14mm}
+  #print{padding:0 6mm}
   html,body{background:#fff !important;color:#000 !important}
   body{padding:0 !important;font-size:10.5pt;line-height:1.45}
   body.printing > *:not(#print){display:none !important}
@@ -265,7 +268,7 @@ body.printing #print{display:block}
   .p-head img{width:58px;height:58px;object-fit:contain}
   .p-head h1{margin:0;font-size:15pt;font-weight:600;line-height:1.25}
   .p-head p{margin:2px 0 0;font-size:10.5pt}
-  .p-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 12px;font-size:9pt;color:#333 !important}
+  .p-meta{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin:6px 0 12px;font-size:9pt;color:#333 !important}
   .p-title{margin:0 0 8px;font-size:13pt;font-weight:600}
   .p-range{margin:-4px 0 8px;font-size:10pt;font-weight:500}
   .p-page + .p-page{break-before:page;page-break-before:always}
@@ -292,7 +295,8 @@ body.printing #print{display:block}
   .p-empty{border:.6pt solid #888;padding:10px;text-align:center}
   .p-sign{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px 20px;margin-top:30px;break-inside:avoid;page-break-inside:avoid}
   .p-sign div{text-align:center;font-size:10pt;line-height:1.9}
-  .p-foot{margin-top:18px;padding-top:6px;border-top:.5pt solid #aaa;font-size:8pt;color:#555 !important;display:flex;justify-content:space-between;gap:10px}
+  .p-foot{margin-top:18px;padding-top:6px;border-top:.5pt solid #aaa;font-size:8pt;color:#555 !important;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+  .p-meta span,.p-foot span{min-width:0;overflow-wrap:anywhere}
 }
 </style>
 </head>
@@ -611,6 +615,9 @@ var EXEC_URLS = [
            '<div class="p-meta"><span>' + upd + '</span><span>พิมพ์เมื่อ ' + esc(printedAt()) + '</span></div>' +
            '<h2 class="p-title">' + esc(title) + '</h2>';
   }
+  /* ผู้ลงนามท้ายเอกสาร: ชื่อตั้งได้ที่หน้า ตั้งค่าระบบ ถ้ายังไม่ตั้งจะเว้นเป็นเส้นประให้เขียนเอง */
+  var DEPUTY_ROLE = 'รองผู้อำนวยการกลุ่มกิจการนักเรียน';
+  function deputySign(){ return { name: (meta && meta.signer) || '', role: DEPUTY_ROLE }; }
   function pSign(people){
     return '<div class="p-sign">' + people.map(function(p){
       return '<div>ลงชื่อ ......................................<br>(' + (has(p.name) ? esc(p.name) : '......................................') + ')<br>' + esc(p.role) + '</div>';
@@ -732,7 +739,7 @@ var EXEC_URLS = [
       });
       h += '</tbody></table>';
     }
-    h += pSign([{ name: s.advisor1, role: 'ครูที่ปรึกษา' }, { name: '', role: 'ผู้ปกครอง' }, { name: '', role: 'หัวหน้ากลุ่มกิจการนักเรียน' }]);
+    h += pSign([{ name: s.advisor1, role: 'ครูที่ปรึกษา' }, { name: '', role: 'ผู้ปกครอง' }, deputySign()]);
     h += pFoot();
     return h;
   }
@@ -802,7 +809,7 @@ var EXEC_URLS = [
     h += '</tbody></table>';
     var signs = byAdv ? [{ name: lastList.query, role: 'ครูที่ปรึกษา' }] : [{ name: first.advisor1, role: 'ครูที่ปรึกษา' }];
     if (!byAdv && has(first.advisor2)) signs.push({ name: first.advisor2, role: 'ครูที่ปรึกษา' });
-    signs.push({ name: '', role: 'หัวหน้ากลุ่มกิจการนักเรียน' });
+    signs.push(deputySign());
     h += pSign(signs) + pFoot();
     doPrint(h);
   }
@@ -947,7 +954,7 @@ var EXEC_URLS = [
     h += '<h3 class="p-grade">แยกตามระดับชั้น</h3>' + tbl('ระดับชั้น', r.grades.map(function(g){ return line(esc(g.grade), g.total, g.fail); }).join(''));
     h += '<h3 class="p-grade">แยกตามห้อง' + (sumState.grade === 'all' ? '' : ' ระดับชั้น ' + esc(sumState.grade)) + '</h3>' +
          tbl('ห้อง', rooms.map(function(x){ return line(esc(x.level) + (has(x.program) ? ' (' + esc(x.program) + ')' : ''), x.total, x.fail); }).join(''));
-    h += pSign([{ name: '', role: 'หัวหน้ากลุ่มกิจการนักเรียน' }]) + pFoot();
+    h += pSign([deputySign()]) + pFoot();
     doPrint(h);
   }
 
@@ -1011,7 +1018,7 @@ var EXEC_URLS = [
       });
       h += '</tbody></table>';
     });
-    h += pSign([{ name: '', role: 'หัวหน้ากลุ่มกิจการนักเรียน' }]) + pFoot();
+    h += pSign([deputySign()]) + pFoot();
     doPrint(h);
   }
 
@@ -1032,7 +1039,7 @@ var EXEC_URLS = [
            '<td class="n neg">' + esc(s.score) + '</td><td class="c">' + esc(s.passScore) + '</td>' +
            '<td>' + [s.advisor1, s.advisor2].filter(has).map(esc).join(', ') + '</td></tr>';
     });
-    h += '</tbody></table>' + pSign([{ name: '', role: 'หัวหน้ากลุ่มกิจการนักเรียน' }]) + pFoot();
+    h += '</tbody></table>' + pSign([deputySign()]) + pFoot();
     doPrint(h);
   }
 
@@ -1263,7 +1270,7 @@ var EXEC_URLS = [
   }
 
   /* ---------- ผู้ดูแลระบบ ---------- */
-  var token = null, admin = { notice:'', noticeMax:300, minPass:8, folder:null, termStart:'' };
+  var token = null, admin = { notice:'', noticeMax:300, minPass:8, folder:null, termStart:'', signer:'', signerMax:80 };
   var uLog = document.getElementById('uLog'), uSet = document.getElementById('uSet');
 
   function call2(fn){ return api(fn, Array.prototype.slice.call(arguments, 1)); }
@@ -1314,6 +1321,13 @@ var EXEC_URLS = [
       '<div class="acts"><button class="go" type="submit">บันทึกประกาศ</button>' +
       '<button class="plain" type="button" id="clearNotice">นำประกาศออก</button>' +
       '<p class="fb" id="fbNotice"></p></div></form>' +
+      '<form id="fSigner" autocomplete="off"><h3>ผู้ลงนามในเอกสารพิมพ์</h3>' +
+      '<p class="cur" id="curSigner">' + signerHtml(admin.signer) + '</p>' +
+      '<label for="sg">ชื่อ-นามสกุล ' + DEPUTY_ROLE + '</label>' +
+      '<input type="text" id="sg" maxlength="' + admin.signerMax + '" value="' + esc(admin.signer) + '" placeholder="เช่น นายสมชาย ใจดี">' +
+      '<div class="acts"><button class="go" type="submit">บันทึกชื่อ</button>' +
+      '<button class="plain" type="button" id="clearSigner">เว้นว่างให้เขียนเอง</button>' +
+      '<p class="fb" id="fbSigner"></p></div></form>' +
       '<form id="fTerm" autocomplete="off"><h3>วันเริ่มภาคเรียนที่ 2</h3>' +
       '<p class="cur" id="curTerm">' + termHtml(admin.termStart) + '</p>' +
       '<label for="td">วันที่เริ่มภาคเรียนที่ 2</label><input type="date" id="td" value="' + esc(admin.termStart) + '">' +
@@ -1336,6 +1350,22 @@ var EXEC_URLS = [
     window.scrollTo(0, out.offsetTop - 10);
   }
 
+  function signerHtml(n){
+    return n ? 'เอกสารพิมพ์จะแสดง (' + esc(n) + ') ' + DEPUTY_ROLE
+             : 'ยังไม่ได้ตั้ง เอกสารพิมพ์จะเว้นชื่อเป็นเส้นประให้เขียนเอง';
+  }
+  function saveSigner(text){
+    feedback('fbSigner', 'กำลังบันทึก...');
+    call2('adminSaveSigner', token, text).then(function(res){
+      if (expired(res)) return;
+      if (!res.ok){ feedback('fbSigner', res.message, true); return; }
+      admin.signer = res.signer;
+      if (meta){ meta.signer = res.signer; }
+      document.getElementById('curSigner').innerHTML = signerHtml(res.signer);
+      document.getElementById('sg').value = res.signer;
+      feedback('fbSigner', res.signer ? 'บันทึกชื่อแล้ว' : 'เอาชื่อออกแล้ว เอกสารจะเว้นเป็นเส้นประ');
+    }).catch(function(err){ feedback('fbSigner', 'บันทึกไม่สำเร็จ กรุณาลองใหม่ (' + (err && err.message ? err.message : err) + ')', true); });
+  }
   function termHtml(t){
     var d = fromIso(t);
     if (!d) return 'ยังไม่ได้ตั้ง ปุ่ม "ภาคเรียนที่ 1" และ "ภาคเรียนที่ 2" จะไม่แสดงในหน้านักเรียน';
@@ -1389,6 +1419,7 @@ var EXEC_URLS = [
     if (e.target.id === 'clearNotice'){ saveNotice(''); }
     if (e.target.id === 'clearFolder'){ saveFolder(''); }
     if (e.target.id === 'clearTerm'){ saveTerm(''); }
+    if (e.target.id === 'clearSigner'){ saveSigner(''); }
   });
 
   out.addEventListener('submit', function(e){
@@ -1401,11 +1432,16 @@ var EXEC_URLS = [
       call2('adminLogin', pw).then(function(res){
         if (!res.ok){ feedback('fbLogin', res.message, true); return; }
         token = res.token;
-        admin = { notice: res.notice, noticeMax: res.noticeMax, minPass: res.minPass, folder: res.folder || null, termStart: res.termStart || '' };
+        admin = { notice: res.notice, noticeMax: res.noticeMax, minPass: res.minPass, folder: res.folder || null, termStart: res.termStart || '', signer: res.signer || '', signerMax: res.signerMax || 80 };
         setSignedIn(true); showAdmin();
       }).catch(function(err){ feedback('fbLogin', 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่ (' + (err && err.message ? err.message : err) + ')', true); });
     }
     if (id === 'fNotice'){ saveNotice(document.getElementById('nt').value); }
+    if (id === 'fSigner'){
+      var sg = document.getElementById('sg').value.trim();
+      if (!sg){ feedback('fbSigner', 'กรุณาพิมพ์ชื่อ หรือกด เว้นว่างให้เขียนเอง', true); return; }
+      saveSigner(sg);
+    }
     if (id === 'fTerm'){
       var td = document.getElementById('td').value;
       if (!td){ feedback('fbTerm', 'กรุณาเลือกวันที่ หรือกด ยังไม่แบ่งภาคเรียน', true); return; }
